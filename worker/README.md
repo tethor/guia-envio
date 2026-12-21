@@ -43,9 +43,29 @@ Usa `LARK_RECEIVE_ID = oc_...` y deja `LARK_RECEIVE_TYPE` sin definir (por defec
 
 ## 3. Desplegar el Worker
 
-1. Entra a https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Worker**.
-2. Pega el contenido de `worker/worker.js` y **Deploy**.
-3. En **Settings → Variables and Secrets** agrega:
+> **Importante:** no uses la pantalla "Cargar e implementar / arrastre sus archivos estáticos": ese cargador es para sitios estáticos (Pages/Workers Assets) y no para el código del Worker. `worker.js` es un módulo de Worker (`export default { fetch }`).
+
+**Ruta A — editor del dashboard (sin instalar nada)**
+1. Entra a https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Worker** (plantilla "Hello World" / "Create Worker").
+2. Ponle nombre y **Deploy**.
+3. Abre **Edit code**, borra el código de ejemplo, pega todo `worker/worker.js` y **Deploy**.
+4. En **Settings → Variables and Secrets** agrega las variables de la tabla de abajo.
+
+**Ruta B — wrangler desde el repo**
+```bash
+cd worker
+npx wrangler login
+npx wrangler deploy
+npx wrangler secret put LARK_APP_ID
+npx wrangler secret put LARK_APP_SECRET
+npx wrangler secret put LARK_RECEIVE_ID
+# opcionales:
+npx wrangler secret put LARK_RECEIVE_TYPE
+npx wrangler secret put ALLOWED_ORIGIN
+```
+`wrangler.toml` ya está en `worker/`; si el nombre `guia-envio-lark` ya existe en tu cuenta, cámbialo.
+
+**Variables (en Settings → Variables and Secrets si usas la Ruta A):**
 
 | Variable | Valor |
 | --- | --- |
@@ -55,7 +75,7 @@ Usa `LARK_RECEIVE_ID = oc_...` y deja `LARK_RECEIVE_TYPE` sin definir (por defec
 | `LARK_RECEIVE_TYPE` | opcional: `chat_id` (default) o `email` |
 | `ALLOWED_ORIGIN` | `https://envios.pocapay.com` (o `*` para probar en local) |
 
-4. Copia la URL del Worker (`https://tu-worker.tu-subdominio.workers.dev`).
+Copia la URL del Worker (`https://tu-worker.tu-subdominio.workers.dev` o `https://guia-envio-lark.<tu-subdominio>.workers.dev`).
 
 ## 4. Conectar el formulario
 

@@ -1,0 +1,11 @@
+name = "guia-envio-lark"
+main = "worker.js"
+compatibility_date = "2026-12-21"
+
+# Las variables y secretos se configuran en el dashboard de Cloudflare
+# (Settings -> Variables and Secrets) o con:
+#   npx wrangler secret put LARK_APP_ID
+#   npx wrangler secret put LARK_APP_SECRET
+#   npx wrangler secret put LARK_RECEIVE_ID
+#   npx wrangler secret put LARK_RECEIVE_TYPE
+#   npx wrangler secret put ALLOWED_ORIGIN
