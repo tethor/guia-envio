@@ -1,95 +1,67 @@
-# Backend gratis con Lark + Cloudflare Worker
+# Backend con Cloudflare Workers + Lark Mail (correo a `envios@pocapay.com`)
 
-Alternativa 100% gratis (sin tarjeta) a los servicios de formularios: el botón del formulario hace `POST` a un Worker de Cloudflare, y el Worker manda los datos y las fotos a un chat de Lark con la API oficial de bots.
+El formulario hace `POST` a un Worker de Cloudflare (plan gratis) y el Worker envía un **correo real** con todos los datos y las imágenes adjuntas a `envios@pocapay.com`, usando el **SMTP de Lark Mail** (`smtp.larksuite.com:465`). Sin servicios de terceros: solo Cloudflare Workers + Lark, y el código es abierto y vive en este repo (`worker.js` + `smtp.js`).
 
-- Cloudflare Workers plan gratis: 100,000 peticiones/día.
-- Lark API: sin costo.
-- El `App Secret` vive solo en el Worker, nunca en el HTML.
+## 1. Preparar Lark Mail
 
-## 1. Crear la app de bot en Lark
+1. En el **Admin Console de Lark** (solo admin): activa el acceso de terceros:
+   - Email / Mail → Security settings → **Allow members to access Lark Mail using third-party email clients** (en chino: 邮箱 → 安全设置 → 权限控制 → 第三方邮箱客户端登录).
+   - Aplica a tu usuario o a toda la organización.
+2. En la **app de escritorio de Lark** (no funciona en web ni móvil):
+   - Foto de perfil → **Settings → Email → Third-party email client login → Set Up Now**.
+   - Elige un dispositivo → **Generate** y copia la **contraseña dedicada**.
+   - Ahí mismo aparecen los servidores:
+     - SMTP: `smtp.larksuite.com`, SSL, puerto `465`
+     - IMAP: `imap.larksuite.com`, SSL, puerto `993`
+3. Verifica que el buzón `envios@pocapay.com` exista como usuario de Lark Mail (o usa tu dirección de Lark Mail como `SMTP_USER` y deja `MAIL_TO=envios@pocapay.com`; el correo se envía desde tu buzón y llega a `envios@pocapay.com`).
 
-1. Entra a https://open.larksuite.com/app → **Create app** (Custom App).
-2. En **Features** activa **Bot**.
-3. En **Permissions & Scopes** agrega:
-   - `im:message` (enviar mensajes; o `im:message:send_as_bot`)
-   - `im:resource` (subir imágenes)
-   - `im:chat:readonly` (opcional, solo si vas a listar chats para obtener el `chat_id`)
-4. En **Versions** crea una versión y publícala (si eres admin del workspace, apruébala tú).
-5. Copia **App ID** y **App Secret** de **Credentials & Basic Info**.
+## 2. Actualizar el Worker en Cloudflare
 
-## 2. Elegir el destino
-
-**Opción A — chat de grupo (recomendada)**
-1. Agrega el bot al grupo: ajustes del grupo → **Bots** → **Add bot**.
-2. Obtén el `chat_id` (`oc_...`):
-
-```bash
-# 1) tenant_access_token
-curl -X POST https://open.larksuite.com/open-apis/auth/v3/tenant_access_token/internal \
-  -H "Content-Type: application/json" \
-  -d '{"app_id":"cli_xxx","app_secret":"xxx"}'
-
-# 2) chats donde está el bot
-curl "https://open.larksuite.com/open-apis/im/v1/chats?page_size=20" \
-  -H "Authorization: Bearer t-xxx"
-```
-
-Usa `LARK_RECEIVE_ID = oc_...` y deja `LARK_RECEIVE_TYPE` sin definir (por defecto `chat_id`).
-
-**Opción B — directo a tu correo/usuario de Lark**
-- Asegúrate de que la app esté disponible para tu usuario (Version Management → Availability).
-- `LARK_RECEIVE_TYPE = email`
-- `LARK_RECEIVE_ID = tu-correo@de-lark.com`
-
-## 3. Desplegar el Worker
-
-> **Importante:** no uses la pantalla "Cargar e implementar / arrastre sus archivos estáticos": ese cargador es para sitios estáticos (Pages/Workers Assets) y no para el código del Worker. `worker.js` es un módulo de Worker (`export default { fetch }`).
-
-**Ruta A — editor del dashboard (sin instalar nada)**
-1. Entra a https://dash.cloudflare.com → **Workers & Pages** → **Create** → **Worker** (plantilla "Hello World" / "Create Worker").
-2. Ponle nombre y **Deploy**.
-3. Abre **Edit code**, borra el código de ejemplo, pega todo `worker/worker.js` y **Deploy**.
-4. En **Settings → Variables and Secrets** agrega las variables de la tabla de abajo.
-
-**Ruta B — wrangler desde el repo**
-```bash
-cd worker
-npx wrangler login
-npx wrangler deploy
-npx wrangler secret put LARK_APP_ID
-npx wrangler secret put LARK_APP_SECRET
-npx wrangler secret put LARK_RECEIVE_ID
-# opcionales:
-npx wrangler secret put LARK_RECEIVE_TYPE
-npx wrangler secret put ALLOWED_ORIGIN
-```
-`wrangler.toml` ya está en `worker/`; si el nombre `guia-envio-lark` ya existe en tu cuenta, cámbialo.
-
-**Variables (en Settings → Variables and Secrets si usas la Ruta A):**
+1. Cloudflare → **Workers & Pages** → tu Worker (`guia-envio-lark`) → **Edit code**.
+2. Borra el código anterior y pega todo el contenido de `worker/worker.js` (es un solo archivo, ya incluye el cliente SMTP). **Deploy**.
+3. En **Settings → Variables and Secrets** agrega:
 
 | Variable | Valor |
 | --- | --- |
-| `LARK_APP_ID` | `cli_...` |
-| `LARK_APP_SECRET` | secreto (márcalo como Secret) |
-| `LARK_RECEIVE_ID` | `oc_...` o tu correo |
-| `LARK_RECEIVE_TYPE` | opcional: `chat_id` (default) o `email` |
+| `SMTP_USER` | `envios@pocapay.com` (o tu buzón de Lark Mail) |
+| `SMTP_PASS` | contraseña dedicada de Lark (márcala como **Secret**) |
+| `MAIL_TO` | `envios@pocapay.com` (opcional, es el default) |
+| `MAIL_FROM` | opcional; default = `SMTP_USER` |
+| `SMTP_HOST` | opcional; default `smtp.larksuite.com` |
+| `SMTP_PORT` | opcional; default `465` (SSL) o `587` (STARTTLS) |
 | `ALLOWED_ORIGIN` | `https://envios.pocapay.com` (o `*` para probar en local) |
 
-Copia la URL del Worker (`https://tu-worker.tu-subdominio.workers.dev` o `https://guia-envio-lark.<tu-subdominio>.workers.dev`).
+Las variables `LARK_*` del bot pueden quedarse: si `SMTP_USER`/`SMTP_PASS` están definidos, el Worker manda correo; si no, usa el bot de Lark como respaldo.
 
-## 4. Conectar el formulario
+### Opción B: AgentMail (si no puedes activar SMTP de Lark)
 
-En `index.html`:
+El Worker también soporta AgentMail (gratis 3,000 correos/mes, API con adjuntos). Variables:
 
-```js
-const FORM_ENDPOINT = 'https://tu-worker.tu-subdominio.workers.dev';
+| Variable | Valor |
+| --- | --- |
+| `AGENTMAIL_API_KEY` | API key de https://console.agentmail.to (Secret) |
+| `AGENTMAIL_INBOX_ID` | ID del inbox, ej. `pocapay@agentmail.to` |
+| `MAIL_TO` | `envios@pocapay.com` (default) |
+
+Límite de AgentMail: 6 MB por correo completo (adjuntos + cuerpo), por eso en este modo el Worker acepta máx. 4 MB de imágenes en total. Prioridad: SMTP de Lark → AgentMail → bot de Lark.
+
+## 3. Probar
+
+```bash
+curl -X POST 'https://guia-envio-lark.nestormoreno14.workers.dev/' \
+  -H 'Origin: https://envios.pocapay.com' -H 'Accept: application/json' \
+  -F 'Nombre completo=Prueba POCAPAY GO' \
+  -F 'Lista de productos=Prueba (ignorar)' \
+  -F 'attachments[]=@logo.png;type=image/png'
 ```
 
-Haz commit y push. Al enviar el formulario, el bot publica en Lark el resumen y luego cada imagen.
+Debe responder `{"ok":true}` y llegar el correo a `envios@pocapay.com` con el texto y `logo.png` adjunto.
 
 ## Notas
 
-- Límites de Lark: imágenes de hasta 10 MB (el formulario ya limita a 5 MB), 5 QPS al mismo chat.
-- Si el tenant tiene DLP activo, Lark puede bloquear mensajes con teléfonos/correos en texto plano (error 230028); en ese caso usa Basin o un Worker que envíe correo.
-- Para probar en local con `file://`, pon `ALLOWED_ORIGIN = *` temporalmente.
-- `worker.js` no tiene dependencias: se puede versionar y auditar en este repo.
+- El formulario ya apunta al Worker (`FORM_ENDPOINT` en `index.html`); no hay que tocar el HTML.
+- Límites del formulario: hasta 5 imágenes JPG/PNG/WEBP/GIF, 5 MB c/u, 20 MB en total.
+- El Worker habla SMTP sobre TLS con `cloudflare:sockets` (el puerto 25 está bloqueado en Workers, pero 465/587 sí funcionan).
+- Plan gratis de Cloudflare Workers: 100,000 peticiones/día. Lark Mail no cobra por SMTP.
+- Si el admin no puede activar el acceso de terceros, la alternativa oficial de Lark es la **Mail API** (`POST /open-apis/mail/v1/user_mailboxes/:id/messages/send`, con `user_access_token` OAuth y scope `mail:user_mailbox.message:send`, adjuntos en base64url). Requiere flujo OAuth + refresh token, por eso no es la opción por defecto.
+- Si el correo empieza a fallar por tamaño/CPU en el plan gratis, baja el máximo de imágenes en `index.html` y `worker.js` o pasa a Workers Paid ($5/mes, 5 min de CPU).

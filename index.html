@@ -824,9 +824,9 @@
             <div class="upload-icon" aria-hidden="true">🖼️</div>
             <div class="upload-title">Arrastra tus imágenes aquí o <span>haz clic para subir</span></div>
             <div class="upload-hint">Fotos de tus productos o comprobantes</div>
-            <div class="upload-meta">JPG, PNG o WEBP · hasta 5 imágenes · máx. 5 MB c/u</div>
+            <div class="upload-meta">JPG, PNG, WEBP o GIF · hasta 5 imágenes · máx. 5 MB c/u · 20 MB en total</div>
           </div>
-          <input type="file" id="imageInput" accept="image/*" multiple hidden>
+          <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
           <div class="thumbs" id="thumbs"></div>
         </div>
       </div>
@@ -998,12 +998,10 @@
        * Endpoint que recibe el POST del formulario (FormData con los campos
        * y las imágenes en attachments[]). Debe responder 2xx.
        *
-       * Opción 100% gratis con Lark (ver worker/README.md):
+       * Opción 100% gratis con Cloudflare Workers + Lark Mail (ver worker/README.md):
        *   const FORM_ENDPOINT = 'https://tu-worker.tu-subdominio.workers.dev';
-       *   El Worker manda los datos y las fotos a un chat de Lark.
-       *
-       * Opción Basin (50 envíos/mes gratis):
-       *   const FORM_ENDPOINT = 'https://usebasin.com/f/xxxxxxxxxxxx';
+       *   El Worker manda un correo con los datos y las fotos a envios@pocapay.com
+       *   usando el SMTP de Lark Mail (o el bot de Lark como respaldo).
        *
        * Si queda vacío, el botón usa el envío por correo (mailto) como respaldo.
        */
@@ -1012,6 +1010,8 @@
       const TO_EMAIL = 'envios@pocapay.com';
       const MAX_FILES = 5;
       const MAX_SIZE = 5 * 1024 * 1024;
+      const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
+      const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       let selectedFiles = [];
       let fileSeq = 0;
 
@@ -1125,18 +1125,22 @@
         const incoming = Array.from(fileList || []);
         if (!incoming.length) return;
 
-        let added = 0, badType = 0, badSize = 0, overLimit = 0;
+        let added = 0, badType = 0, badSize = 0, overLimit = 0, badTotal = 0;
+        let totalSize = selectedFiles.reduce((sum, f) => sum + f.file.size, 0);
         for (const file of incoming) {
           if (selectedFiles.length >= MAX_FILES) { overLimit++; continue; }
-          if (!file.type.startsWith('image/')) { badType++; continue; }
+          if (!ALLOWED_TYPES.includes(file.type)) { badType++; continue; }
           if (file.size > MAX_SIZE) { badSize++; continue; }
+          if (totalSize + file.size > MAX_TOTAL_SIZE) { badTotal++; continue; }
           selectedFiles.push({ id: ++fileSeq, file, url: URL.createObjectURL(file) });
+          totalSize += file.size;
           added++;
         }
 
         const problems = [];
-        if (badType) problems.push(`${badType} no es imagen`);
+        if (badType) problems.push(`${badType} no es JPG, PNG, WEBP o GIF`);
         if (badSize) problems.push(`${badSize} supera ${MAX_SIZE / 1024 / 1024} MB`);
+        if (badTotal) problems.push(`supera ${MAX_TOTAL_SIZE / 1024 / 1024} MB en total`);
         if (overLimit) problems.push(`máximo ${MAX_FILES} imágenes`);
         if (problems.length) showToast('⚠️ ' + problems.join(' · '));
         else if (added) showToast(`✓ ${added} ${added === 1 ? 'imagen agregada' : 'imágenes agregadas'}`);
@@ -1277,8 +1281,8 @@
         if (sent) {
           successTitle.textContent = `¡Solicitud enviada, ${name}!`;
           successText.textContent = imageCount
-            ? `Recibimos tu solicitud de envío con ${imageCount === 1 ? 'la imagen' : 'las ' + imageCount + ' imágenes'}. Te contactaremos pronto.`
-            : 'Recibimos tu solicitud de envío. Te contactaremos pronto.';
+            ? `Recibimos tu solicitud de envío con ${imageCount === 1 ? 'la imagen' : 'las ' + imageCount + ' imágenes'} y la enviamos por correo a POCAPAY GO. Te contactaremos pronto.`
+            : 'Recibimos tu solicitud de envío y la enviamos por correo a POCAPAY GO. Te contactaremos pronto.';
           shareBtn.hidden = true;
         } else {
           successTitle.textContent = `¡Todo listo, ${name}!`;
