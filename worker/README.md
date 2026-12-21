@@ -60,7 +60,7 @@ Debe responder `{"ok":true}` y llegar el correo a `envios@pocapay.com` con el te
 ## Notas
 
 - El formulario ya apunta al Worker (`FORM_ENDPOINT` en `index.html`); no hay que tocar el HTML.
-- Límites del formulario: hasta 5 imágenes JPG/PNG/WEBP/GIF, 5 MB c/u, 20 MB en total.
+- Límites del formulario: hasta 5 imágenes JPG/PNG/WEBP/GIF, 4 MB en total (límite de AgentMail: 6 MB por correo; con SMTP de Lark el Worker acepta hasta 5 MB c/u y 20 MB totales si amplías los límites en `index.html`).
 - El Worker habla SMTP sobre TLS con `cloudflare:sockets` (el puerto 25 está bloqueado en Workers, pero 465/587 sí funcionan).
 - Plan gratis de Cloudflare Workers: 100,000 peticiones/día. Lark Mail no cobra por SMTP.
 - Si el admin no puede activar el acceso de terceros, la alternativa oficial de Lark es la **Mail API** (`POST /open-apis/mail/v1/user_mailboxes/:id/messages/send`, con `user_access_token` OAuth y scope `mail:user_mailbox.message:send`, adjuntos en base64url). Requiere flujo OAuth + refresh token, por eso no es la opción por defecto.

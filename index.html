@@ -824,7 +824,7 @@
             <div class="upload-icon" aria-hidden="true">🖼️</div>
             <div class="upload-title">Arrastra tus imágenes aquí o <span>haz clic para subir</span></div>
             <div class="upload-hint">Fotos de tus productos o comprobantes</div>
-            <div class="upload-meta">JPG, PNG, WEBP o GIF · hasta 5 imágenes · máx. 5 MB c/u · 20 MB en total</div>
+            <div class="upload-meta">JPG, PNG, WEBP o GIF · hasta 5 imágenes · máx. 4 MB en total</div>
           </div>
           <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
           <div class="thumbs" id="thumbs"></div>
@@ -1009,8 +1009,8 @@
 
       const TO_EMAIL = 'envios@pocapay.com';
       const MAX_FILES = 5;
-      const MAX_SIZE = 5 * 1024 * 1024;
-      const MAX_TOTAL_SIZE = 20 * 1024 * 1024;
+      const MAX_SIZE = 4 * 1024 * 1024;
+      const MAX_TOTAL_SIZE = 4 * 1024 * 1024;
       const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
       let selectedFiles = [];
       let fileSeq = 0;
