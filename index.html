@@ -512,6 +512,19 @@
       line-height: 1.45;
     }
 
+    .form-error {
+      margin-top: 10px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: #FFF2F5;
+      border: 1px solid #FFC2D1;
+      color: var(--error);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.45;
+      text-align: center;
+    }
+
     /* ── SUCCESS ── */
     .success-card {
       display: none;
@@ -880,6 +893,7 @@
         <span class="arrow" aria-hidden="true">→</span>
       </button>
       <p class="form-note">Incluye toda la información exacta y completa — esto nos ayuda a procesar tu envío sin retrasos.</p>
+      <p class="form-error" id="formError" role="alert" hidden></p>
 
     </form>
 
@@ -938,6 +952,18 @@
       const thumbs = document.getElementById('thumbs');
       const shareBtn = document.getElementById('shareBtn');
       const successText = document.getElementById('successText');
+      const formError = document.getElementById('formError');
+
+      /*
+       * Endpoint del backend de formularios (Basin):
+       * 1. Crea una cuenta gratis en https://usebasin.com
+       * 2. Crea un formulario y en Notification Email pon tu correo de Lark
+       * 3. Copia la URL del endpoint (https://usebasin.com/f/xxxxxxxxxxxx)
+       *    y pégala aquí abajo.
+       * Si queda vacío, el botón usa el envío por correo (mailto) como respaldo.
+       */
+      const FORM_ENDPOINT = '';
+
       const TO_EMAIL = 'envios@pocapay.com';
       const MAX_FILES = 5;
       const MAX_SIZE = 5 * 1024 * 1024;
@@ -1175,9 +1201,71 @@
 
       let lastMailto = '';
 
-      form.addEventListener('submit', e => {
+      function buildFormData() {
+        const v = name => getInput(name).value.trim();
+        const data = new FormData();
+        data.append('Nombre completo', v('fullName'));
+        data.append('Lista de productos', v('products'));
+        data.append('Destinatario', v('recipient'));
+        data.append('Calle y número', v('street'));
+        data.append('Colonia', v('neighborhood'));
+        data.append('Ciudad', v('city'));
+        data.append('Estado', v('state'));
+        data.append('Código postal', v('zip'));
+        data.append('Teléfono o contacto', v('phone'));
+        data.append('Referencia', v('reference'));
+        data.append('Resumen', buildSummary());
+        selectedFiles.forEach(item => data.append('attachments[]', item.file, item.file.name));
+        return data;
+      }
+
+      function setSubmitting(loading, label) {
+        submitBtn.classList.toggle('loading', loading);
+        submitBtn.disabled = loading;
+        submitText.textContent = loading ? label : 'Enviar solicitud de envío';
+      }
+
+      function showSuccess(name, { sent, imageCount }) {
+        form.style.display = 'none';
+        document.getElementById('progressWrap').style.display = 'none';
+
+        if (sent) {
+          successTitle.textContent = `¡Solicitud enviada, ${name}!`;
+          successText.textContent = imageCount
+            ? `Recibimos tu solicitud de envío con ${imageCount === 1 ? 'la imagen' : 'las ' + imageCount + ' imágenes'}. Te contactaremos pronto.`
+            : 'Recibimos tu solicitud de envío. Te contactaremos pronto.';
+          shareBtn.hidden = true;
+        } else {
+          successTitle.textContent = `¡Todo listo, ${name}!`;
+          if (imageCount) {
+            successText.textContent = `Se abrió tu correo con la solicitud lista para enviar. No olvides adjuntar ${imageCount === 1 ? 'la imagen seleccionada' : 'las ' + imageCount + ' imágenes seleccionadas'}.`;
+            const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: selectedFiles.map(f => f.file) }));
+            shareBtn.hidden = !canShareFiles;
+          } else {
+            successText.textContent = 'Se abrió tu correo con la solicitud lista para enviar. Si no se abrió, puedes copiar tus datos y enviarlos.';
+            shareBtn.hidden = true;
+          }
+        }
+
+        successCard.classList.add('show');
+        successCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+
+      async function submitToEndpoint() {
+        const response = await fetch(FORM_ENDPOINT, {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: buildFormData()
+        });
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+      }
+
+      form.addEventListener('submit', async e => {
         e.preventDefault();
         if (submitBtn.classList.contains('loading')) return;
+
+        formError.hidden = true;
+        formError.textContent = '';
 
         const firstInvalid = validateAll();
         if (firstInvalid) {
@@ -1192,38 +1280,33 @@
           return;
         }
 
-        submitBtn.classList.add('loading');
-        submitBtn.disabled = true;
-        submitText.textContent = 'Preparando tu solicitud…';
+        const name = getInput('fullName').value.trim().split(' ')[0];
+        const imageCount = selectedFiles.length;
 
+        if (FORM_ENDPOINT) {
+          setSubmitting(true, 'Enviando solicitud…');
+          try {
+            await submitToEndpoint();
+            setSubmitting(false);
+            showSuccess(name, { sent: true, imageCount });
+          } catch (err) {
+            setSubmitting(false);
+            formError.textContent = 'No se pudo enviar la solicitud. Revisa tu conexión e inténtalo de nuevo.';
+            formError.hidden = false;
+            formError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+          return;
+        }
+
+        // Respaldo sin backend: abrir el correo con todo prellenado
+        setSubmitting(true, 'Preparando tu solicitud…');
         setTimeout(() => {
           lastMailto = buildMailto();
-          const name = getInput('fullName').value.trim().split(' ')[0];
-
-          form.style.display = 'none';
-          document.getElementById('progressWrap').style.display = 'none';
-          successTitle.textContent = `¡Todo listo, ${name}!`;
-
-          if (selectedFiles.length) {
-            const n = selectedFiles.length;
-            successText.textContent = `Se abrió tu correo con la solicitud lista para enviar. No olvides adjuntar ${n === 1 ? 'la imagen seleccionada' : 'las ' + n + ' imágenes seleccionadas'}.`;
-            const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: selectedFiles.map(f => f.file) }));
-            shareBtn.hidden = !canShareFiles;
-          } else {
-            successText.textContent = 'Se abrió tu correo con la solicitud lista para enviar. Si no se abrió, puedes copiar tus datos y enviarlos.';
-            shareBtn.hidden = true;
-          }
-
-          successCard.classList.add('show');
-          successCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
-
+          showSuccess(name, { sent: false, imageCount });
           try {
             window.location.href = lastMailto;
           } catch (_) { /* sin cliente de correo: el usuario puede copiar */ }
-
-          submitBtn.classList.remove('loading');
-          submitBtn.disabled = false;
-          submitText.textContent = 'Enviar solicitud de envío';
+          setSubmitting(false);
         }, 650);
       });
 
