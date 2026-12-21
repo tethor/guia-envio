@@ -1,11 +1,11 @@
 /**
- * Worker de Cloudflare (plan gratis) que recibe el formulario de envíos
- * y manda un correo con todos los datos e imágenes a envios@pocapay.com
+ * Worker de Cloudflare (plan gratis) que recibe el formulario de envios
+ * y manda un correo con todos los datos e imagenes a envios@pocapay.com
  * usando Lark Mail (SMTP de Lark), sin servicios de terceros.
  *
- * Variables de entorno (Settings → Variables and Secrets):
- *   SMTP_USER        Tu buzón de Lark Mail (ej. envios@pocapay.com)
- *   SMTP_PASS        Contraseña dedicada de cliente de terceros de Lark (secreto)
+ * Variables de entorno (Settings -> Variables and Secrets):
+ *   SMTP_USER        Tu buzon de Lark Mail (ej. envios@pocapay.com)
+ *   SMTP_PASS        Contrasena dedicada de cliente de terceros de Lark (secreto)
  *   SMTP_HOST        Opcional: smtp.larksuite.com (default)
  *   SMTP_PORT        Opcional: 465 (default, SSL) o 587 (STARTTLS)
  *   MAIL_FROM        Opcional: remitente (default: SMTP_USER)
@@ -13,13 +13,13 @@
  *   MAIL_TO          Opcional: envios@pocapay.com (default)
  *   ALLOWED_ORIGIN   Opcional: https://envios.pocapay.com (default)
  *
- * Opción alternativa: AgentMail (https://agentmail.to) — gratis 3,000 correos/mes.
+ * Opcion alternativa: AgentMail (https://agentmail.to) - gratis 3,000 correos/mes.
  *   AGENTMAIL_API_KEY   API key de AgentMail (secreto)
  *   AGENTMAIL_INBOX_ID  ID del inbox (ej. pocapay@agentmail.to)
- *   (límite de AgentMail: 6 MB por correo, así que máx. ~4 MB en imágenes)
+ *   (limite de AgentMail: 6 MB por correo, asi que max. ~4 MB en imagenes)
  *
- * Respaldo: si no hay SMTP_USER/SMTP_PASS pero sí LARK_*, envía el resumen
- * y las imágenes a un chat de Lark como bot (modo anterior).
+ * Respaldo: si no hay SMTP_USER/SMTP_PASS pero si LARK_*, envia el resumen
+ * y las imagenes a un chat de Lark como bot (modo anterior).
  */
 
 import { connect } from 'cloudflare:sockets';
@@ -36,12 +36,12 @@ const FIELDS = [
   'Nombre completo',
   'Lista de productos',
   'Destinatario',
-  'Calle y número',
+  'Calle y n\u00famero',
   'Colonia',
   'Ciudad',
   'Estado',
-  'Código postal',
-  'Teléfono o contacto',
+  'C\u00f3digo postal',
+  'Tel\u00e9fono o contacto',
   'Referencia',
 ];
 
@@ -113,13 +113,13 @@ export default {
   },
 };
 
-/* ── CORREO VÍA LARK MAIL (SMTP) ── */
+/* -- CORREO VIA LARK MAIL (SMTP) -- */
 
 async function sendEmail(env, value, images) {
   const from = env.MAIL_FROM || env.SMTP_USER;
   const fromName = env.MAIL_FROM_NAME || 'POCAPAY GO';
   const to = env.MAIL_TO || 'envios@pocapay.com';
-  const subject = 'Nueva solicitud de envío – ' + value('Nombre completo');
+  const subject = 'Nueva solicitud de env\u00edo \u2013 ' + value('Nombre completo');
 
   const fields = FIELDS.map(label => [label, value(label)]).filter(([, v]) => v !== '');
 
@@ -149,7 +149,7 @@ async function sendEmail(env, value, images) {
 
  async function sendAgentMail(env, value, images) {
   const to = env.MAIL_TO || 'envios@pocapay.com';
-  const subject = 'Nueva solicitud de envío – ' + value('Nombre completo');
+  const subject = 'Nueva solicitud de env\u00edo \u2013 ' + value('Nombre completo');
   const fields = FIELDS.map(label => [label, value(label)]).filter(([, v]) => v !== '');
 
   const attachments = [];
@@ -186,7 +186,7 @@ async function sendEmail(env, value, images) {
 }
 
 function buildText(fields, imageCount) {
-  const lines = ['Nueva solicitud de envío – POCAPAY GO', ''];
+  const lines = ['Nueva solicitud de env\u00edo \u2013 POCAPAY GO', ''];
   for (const [label, v] of fields) {
     lines.push(`${label}: ${v}`, '');
   }
@@ -207,12 +207,12 @@ function buildHtml(fields, imageCount) {
 <html lang="es"><body style="margin:0;padding:24px;background:#FFF5F9;font-family:Arial,Helvetica,sans-serif;color:#1a1a1a;">
   <div style="max-width:620px;margin:0 auto;background:#ffffff;border:1px solid #FFB0CC;border-radius:16px;overflow:hidden;">
     <div style="background:#FF3E82;color:#ffffff;padding:18px 22px;font-size:18px;font-weight:800;">
-      📦 Nueva solicitud de envío – POCAPAY GO
+      \ud83d\udce6 Nueva solicitud de env\u00edo \u2013 POCAPAY GO
     </div>
     <table style="width:100%;border-collapse:collapse;font-size:14px;">${rows}</table>
     <div style="padding:16px 22px;color:#888;font-size:12px;">
-      ${imageCount ? `${imageCount} imagen${imageCount === 1 ? '' : 'es'} adjunta${imageCount === 1 ? '' : 's'} en este correo.` : 'Sin imágenes adjuntas.'}
-      <br>Enviado desde el formulario de envíos de POCAPAY GO.
+      ${imageCount ? `${imageCount} imagen${imageCount === 1 ? '' : 'es'} adjunta${imageCount === 1 ? '' : 's'} en este correo.` : 'Sin im\u00e1genes adjuntas.'}
+      <br>Enviado desde el formulario de env\u00edos de POCAPAY GO.
     </div>
   </div>
 </body></html>`;
@@ -227,18 +227,18 @@ function escapeHtml(s) {
     .replace(/'/g, '&#39;');
 }
 
-/* ── RESPALDO: BOT DE LARK ── */
+/* -- RESPALDO: BOT DE LARK -- */
 
 async function sendToLark(env, value, images) {
   const token = await getTenantToken(env);
 
-  const lines = ['📦 Nueva solicitud de envío – POCAPAY GO', ''];
+  const lines = ['\ud83d\udce6 Nueva solicitud de env\u00edo \u2013 POCAPAY GO', ''];
   for (const label of FIELDS) {
     const v = value(label);
     if (v) lines.push(`${label}: ${v}`);
   }
   if (images.length) {
-    lines.push('', `🖼️ ${images.length} imagen${images.length === 1 ? '' : 'es'} adjunta${images.length === 1 ? '' : 's'}`);
+    lines.push('', `\ud83d\uddbc\ufe0f ${images.length} imagen${images.length === 1 ? '' : 'es'} adjunta${images.length === 1 ? '' : 's'}`);
   }
 
   await sendLarkMessage(token, env, 'text', { text: lines.join('\n') });
@@ -306,7 +306,7 @@ function json(body, status, headers) {
   });
 }
 
-/* ── CLIENTE SMTP (Worker-native, sin dependencias) ── */
+/* -- CLIENTE SMTP (Worker-native, sin dependencias) -- */
 
 async function sendSmtpMail(connect, opts) {
   const {
@@ -394,7 +394,7 @@ async function authenticate(session, ehloText, user, pass) {
   if (res.code !== 334) throw smtpError('AUTH usuario', res);
 
   res = await session.command(btoa(pass));
-  if (res.code !== 235) throw smtpError('AUTH contraseña', res);
+  if (res.code !== 235) throw smtpError('AUTH contrase\u00f1a', res);
 }
 
 class SmtpSession {
@@ -412,7 +412,7 @@ class SmtpSession {
       let idx;
       while ((idx = this.buffer.indexOf('\n')) === -1) {
         const { value, done } = await this.reader.read();
-        if (done) throw new Error('SMTP: conexión cerrada');
+        if (done) throw new Error('SMTP: conexi\u00f3n cerrada');
         this.buffer += this.decoder.decode(value, { stream: true });
       }
       const line = this.buffer.slice(0, idx).replace(/\r$/, '');
@@ -445,7 +445,7 @@ function smtpError(step, res) {
   return new Error(`SMTP ${step}: ${res.code} ${detail}`.trim());
 }
 
-/* ── MIME ── */
+/* -- MIME -- */
 
 function buildMime({ from, fromName, to, subject, html, text, attachments = [] }) {
   const mixedBoundary = '----=_POCAPAY_' + randomId();
