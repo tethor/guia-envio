@@ -995,11 +995,16 @@
       const formError = document.getElementById('formError');
 
       /*
-       * Endpoint del backend de formularios (Basin):
-       * 1. Crea una cuenta gratis en https://usebasin.com
-       * 2. Crea un formulario y en Notification Email pon tu correo de Lark
-       * 3. Copia la URL del endpoint (https://usebasin.com/f/xxxxxxxxxxxx)
-       *    y pégala aquí abajo.
+       * Endpoint que recibe el POST del formulario (FormData con los campos
+       * y las imágenes en attachments[]). Debe responder 2xx.
+       *
+       * Opción 100% gratis con Lark (ver worker/README.md):
+       *   const FORM_ENDPOINT = 'https://tu-worker.tu-subdominio.workers.dev';
+       *   El Worker manda los datos y las fotos a un chat de Lark.
+       *
+       * Opción Basin (50 envíos/mes gratis):
+       *   const FORM_ENDPOINT = 'https://usebasin.com/f/xxxxxxxxxxxx';
+       *
        * Si queda vacío, el botón usa el envío por correo (mailto) como respaldo.
        */
       const FORM_ENDPOINT = '';
