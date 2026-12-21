@@ -11,6 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/png" href="logo.png">
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -54,43 +55,24 @@
       background: var(--pink);
       color: #fff;
       text-align: center;
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 1.5px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 1.2px;
       padding: 8px 16px;
       text-transform: uppercase;
     }
 
     /* ── HEADER ── */
     header {
-      background: #fff;
-      border-bottom: 2px solid var(--pink-light);
-      padding: 14px 20px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      max-width: 900px;
+      padding: 16px 16px 0;
+      max-width: 520px;
       margin: 0 auto;
     }
 
-    .logo-text {
-      font-size: 22px;
-      font-weight: 900;
-      color: var(--pink);
-      letter-spacing: -0.5px;
-    }
-    .logo-text span { color: var(--yellow); }
-
-    .header-tag {
-      background: var(--pink-soft);
-      border: 1px solid var(--pink-light);
-      color: var(--pink);
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 12px;
-      border-radius: 20px;
-      text-transform: uppercase;
-      letter-spacing: 1px;
+    .brand-logo {
+      height: 52px;
+      width: auto;
+      display: block;
     }
 
     /* ── MAIN ── */
@@ -103,32 +85,7 @@
     /* ── HERO ── */
     .hero {
       text-align: center;
-      padding: 28px 0 22px;
-    }
-
-    .bunny {
-      font-size: 48px;
-      display: block;
-      margin-bottom: 8px;
-      animation: bounce 2s infinite;
-    }
-
-    @keyframes bounce {
-      0%, 100% { transform: translateY(0); }
-      50%       { transform: translateY(-6px); }
-    }
-
-    .hero-badge {
-      display: inline-block;
-      background: var(--pink);
-      color: #fff;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      padding: 5px 16px;
-      border-radius: 20px;
-      margin-bottom: 10px;
-      text-transform: uppercase;
+      padding: 14px 0 22px;
     }
 
     .hero-title {
@@ -208,6 +165,15 @@
       display: flex;
       align-items: center;
       gap: 6px;
+    }
+
+    .card-label::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pink);
+      flex-shrink: 0;
     }
 
     .card-label .count {
@@ -346,10 +312,14 @@
     }
 
     .upload-icon {
-      font-size: 26px;
-      line-height: 1;
       margin-bottom: 6px;
+      color: var(--pink);
       transition: transform 0.2s;
+    }
+    .upload-icon svg {
+      width: 24px;
+      height: 24px;
+      display: block;
     }
     .upload-zone:hover .upload-icon,
     .upload-zone.dragover .upload-icon { transform: translateY(-3px); }
@@ -472,31 +442,6 @@
       40%, 60% { transform: translateX(4px); }
     }
 
-    /* ── DIVIDER ── */
-    .section-divider {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin: 18px 0 14px;
-    }
-
-    .section-divider span {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--text-muted);
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
-      white-space: nowrap;
-    }
-
-    .section-divider::before,
-    .section-divider::after {
-      content: '';
-      flex: 1;
-      height: 1px;
-      background: var(--border);
-    }
-
     /* ── SUBMIT ── */
     .submit-btn {
       width: 100%;
@@ -520,20 +465,10 @@
       overflow: hidden;
     }
 
-    .submit-btn::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,0.28) 50%, transparent 70%);
-      transform: translateX(-100%);
-      transition: transform 0.6s ease;
-    }
-
     .submit-btn:hover {
       transform: translateY(-2px);
       box-shadow: 0 10px 30px rgba(255, 62, 130, 0.42);
     }
-    .submit-btn:hover::after { transform: translateX(100%); }
 
     .submit-btn:active { transform: translateY(0) scale(0.99); }
 
@@ -666,46 +601,29 @@
     }
     .btn-ghost:hover { background: var(--pink-soft); }
 
-    /* ── DECO DOTS (Korean accent) ── */
-    .deco-dots {
-      display: flex;
-      justify-content: center;
-      gap: 6px;
-      margin: 4px 0 14px;
-    }
-    .deco-dots span {
-      width: 6px; height: 6px;
-      border-radius: 50%;
-      background: var(--pink-light);
-      display: inline-block;
-    }
-    .deco-dots span:nth-child(2) {
-      background: var(--yellow);
-      width: 8px; height: 8px;
-    }
-
     /* ── IG BUTTON ── */
     .ig-btn {
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 8px;
-      background: linear-gradient(135deg, #FF3E82 0%, #C936A0 100%);
-      color: #fff;
+      background: #fff;
+      color: var(--pink);
       text-decoration: none;
       font-size: 14px;
-      font-weight: 900;
-      padding: 14px 24px;
+      font-weight: 800;
+      padding: 13px 24px;
+      border: 1.5px solid var(--pink-light);
       border-radius: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 4px 18px rgba(255, 62, 130, 0.30);
-      transition: transform 0.15s, box-shadow 0.15s;
-      letter-spacing: 0.3px;
+      margin: 14px 0;
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+      letter-spacing: 0.2px;
     }
 
     .ig-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 28px rgba(255, 62, 130, 0.38);
+      background: var(--pink-soft);
+      border-color: var(--pink);
+      transform: translateY(-1px);
     }
 
     /* ── FOOTER ── */
@@ -716,14 +634,6 @@
       color: var(--text-muted);
       border-top: 1px solid var(--pink-light);
       margin-top: 12px;
-    }
-
-    .footer-hearts {
-      display: block;
-      font-size: 18px;
-      color: var(--pink-light);
-      letter-spacing: 6px;
-      margin-bottom: 8px;
     }
 
     footer a { color: var(--pink); font-weight: 700; text-decoration: none; }
@@ -785,7 +695,7 @@
     /* ── MOBILE ── */
     @media (max-width: 480px) {
       .hero-title { font-size: 26px; }
-      .bunny { font-size: 40px; }
+      .brand-logo { height: 46px; }
       .card { padding: 16px; }
       .grid-2 { grid-template-columns: 1fr; }
       .grid-2 .field { margin-bottom: 0; }
@@ -808,46 +718,43 @@
 </head>
 <body>
 
-  <div class="topbar">✦ Recibe tu merch kpop desde Corea · POCAPAY GO ✦</div>
+  <div class="topbar">Merch kpop desde Corea a México</div>
 
   <header>
-    <div class="logo-text">POCA<span>PAY</span> GO</div>
-    <div class="header-tag">📦 Guía de Envíos</div>
+    <img class="brand-logo" src="logo.png" alt="POCAPAY GO">
   </header>
 
   <main>
 
     <div class="hero">
-      <span class="bunny">📦</span>
-      <div class="hero-badge">✦ pocapay go ✦</div>
       <h1 class="hero-title">Guía de <span>Envíos</span></h1>
-      <p class="hero-sub">Llena el formulario y solicita tu envío 🇰🇷</p>
+      <p class="hero-sub">Todo lo que necesitas para recibir tu pedido 🇰🇷</p>
     </div>
 
     <div class="progress-wrap" id="progressWrap">
       <div class="progress-track" role="progressbar" aria-label="Progreso del formulario" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBar">
         <div class="progress-fill" id="progressFill"></div>
       </div>
-      <div class="progress-label" id="progressLabel">0 / 9 completos</div>
+      <div class="progress-label" id="progressLabel">0 de 9 campos</div>
     </div>
 
     <form id="shipForm" novalidate autocomplete="on">
 
       <!-- TUS DATOS -->
       <div class="card">
-        <div class="card-label">🌸 Tus datos</div>
+        <div class="card-label">Tus datos</div>
 
         <div class="field" data-field="fullName">
           <label for="fullName">Tu nombre completo <span class="req">*</span></label>
           <input class="control" type="text" id="fullName" name="fullName" placeholder="Ej. Ana María López" autocomplete="name" required>
-          <div class="field-error">⚠️ Escribe tu nombre completo</div>
+          <div class="field-error">Escribe tu nombre completo</div>
         </div>
       </div>
 
       <!-- PRODUCTOS -->
       <div class="card">
         <div class="card-label">
-          📋 Contenido de tu envío
+          Contenido de tu envío
           <span class="count" id="productsCount">0 líneas</span>
         </div>
 
@@ -855,13 +762,17 @@
           <label for="products">Lista de productos <span class="req">*</span></label>
           <div class="desc">Muy detallada — incluye todos los artículos que recibirás (uno por línea)</div>
           <textarea class="control" id="products" name="products" rows="4" placeholder="Ej.&#10;1 × Álbum NEW JEANS – Get Up (versión Bunny)&#10;2 × Photocard oficial" required></textarea>
-          <div class="field-error">⚠️ Escribe la lista de productos que recibirás</div>
+          <div class="field-error">Escribe la lista de productos que recibirás</div>
         </div>
 
         <div class="field" style="margin-top: 14px;">
           <label for="uploadZone">Imágenes de referencia <span class="optional">Opcional</span></label>
           <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Subir imágenes: haz clic o arrastra archivos aquí">
-            <div class="upload-icon" aria-hidden="true">🖼️</div>
+            <div class="upload-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+            </div>
             <div class="upload-title">Arrastra tus imágenes aquí o <span>haz clic para subir</span></div>
             <div class="upload-hint">Fotos de tus productos o comprobantes</div>
             <div class="upload-meta">JPG, PNG o WEBP · hasta 5 imágenes · máx. 5 MB c/u</div>
@@ -871,35 +782,33 @@
         </div>
       </div>
 
-      <div class="section-divider"><span>dirección de entrega</span></div>
-
       <!-- DIRECCIÓN -->
       <div class="card">
-        <div class="card-label">📍 Dirección de entrega</div>
+        <div class="card-label">Dirección de entrega</div>
 
         <div class="field" data-field="recipient">
           <label for="recipient">Nombre del destinatario <span class="req">*</span></label>
           <input class="control" type="text" id="recipient" name="recipient" placeholder="Quién recibe el paquete" autocomplete="off" required>
-          <div class="field-error">⚠️ Escribe el nombre del destinatario</div>
+          <div class="field-error">Escribe el nombre del destinatario</div>
         </div>
 
         <div class="field" data-field="street">
           <label for="street">Calle y número <span class="req">*</span></label>
           <input class="control" type="text" id="street" name="street" placeholder="Ej. Av. Reforma 123, Int. 4" autocomplete="address-line1" required>
-          <div class="field-error">⚠️ Escribe la calle y número</div>
+          <div class="field-error">Escribe la calle y número</div>
         </div>
 
         <div class="field" data-field="neighborhood">
           <label for="neighborhood">Colonia <span class="req">*</span></label>
           <input class="control" type="text" id="neighborhood" name="neighborhood" placeholder="Ej. Centro" autocomplete="address-line2" required>
-          <div class="field-error">⚠️ Escribe la colonia</div>
+          <div class="field-error">Escribe la colonia</div>
         </div>
 
         <div class="grid-2">
           <div class="field" data-field="city">
             <label for="city">Ciudad <span class="req">*</span></label>
             <input class="control" type="text" id="city" name="city" placeholder="Ej. Guadalajara" autocomplete="address-level2" required>
-            <div class="field-error">⚠️ Escribe la ciudad</div>
+            <div class="field-error">Escribe la ciudad</div>
           </div>
 
           <div class="field" data-field="state">
@@ -939,7 +848,7 @@
               <option>Yucatán</option>
               <option>Zacatecas</option>
             </select>
-            <div class="field-error">⚠️ Selecciona tu estado</div>
+            <div class="field-error">Selecciona tu estado</div>
           </div>
         </div>
 
@@ -947,13 +856,13 @@
           <div class="field" data-field="zip">
             <label for="zip">Código postal <span class="req">*</span></label>
             <input class="control" type="text" id="zip" name="zip" placeholder="00000" inputmode="numeric" maxlength="5" pattern="\d{5}" autocomplete="postal-code" required>
-            <div class="field-error">⚠️ Debe tener 5 dígitos</div>
+            <div class="field-error">Debe tener 5 dígitos</div>
           </div>
 
           <div class="field" data-field="phone">
             <label for="phone">Teléfono o contacto <span class="req">*</span></label>
             <input class="control" type="tel" id="phone" name="phone" placeholder="10 dígitos" inputmode="tel" autocomplete="tel" required>
-            <div class="field-error">⚠️ Escribe al menos 10 dígitos</div>
+            <div class="field-error">Escribe al menos 10 dígitos</div>
           </div>
         </div>
 
@@ -961,7 +870,7 @@
           <label for="reference">Referencia <span class="optional">Opcional</span></label>
           <div class="desc">Entre calles o punto de referencia cercano</div>
           <input class="control" type="text" id="reference" name="reference" placeholder="Ej. Entre Av. Juárez y Calle 5" autocomplete="off">
-          <div class="field-error">⚠️ Revisa este campo</div>
+          <div class="field-error">Revisa este campo</div>
         </div>
       </div>
 
@@ -970,7 +879,7 @@
         <span id="submitText">Enviar solicitud de envío</span>
         <span class="arrow" aria-hidden="true">→</span>
       </button>
-      <p class="form-note">💡 Incluye toda la información exacta y completa — esto nos ayuda a procesar tu envío sin retrasos.</p>
+      <p class="form-note">Incluye toda la información exacta y completa — esto nos ayuda a procesar tu envío sin retrasos.</p>
 
     </form>
 
@@ -986,23 +895,19 @@
         Se abrió tu correo con la solicitud lista para enviar. Si no se abrió, puedes copiar tus datos y enviarlos.
       </div>
       <div class="success-actions">
-        <button type="button" class="btn-ghost" id="copyBtn">📋 Copiar solicitud</button>
-        <button type="button" class="btn-ghost" id="shareBtn" hidden>📤 Compartir imágenes</button>
-        <button type="button" class="btn-solid" id="resetBtn">↺ Enviar otra</button>
+        <button type="button" class="btn-ghost" id="copyBtn">Copiar solicitud</button>
+        <button type="button" class="btn-ghost" id="shareBtn" hidden>Compartir imágenes</button>
+        <button type="button" class="btn-solid" id="resetBtn">Enviar otra</button>
       </div>
     </div>
 
-    <!-- CTA -->
-    <div class="deco-dots"><span></span><span></span><span></span></div>
-
     <a class="ig-btn" href="https://instagram.com/pocapay_mx" target="_blank" rel="noopener">
-      📸 ¿Dudas? Escríbenos en @pocapay_mx
+      ¿Dudas? Escríbenos en @pocapay_mx
     </a>
 
   </main>
 
   <footer>
-    <span class="footer-hearts">♡ ♡ ♡</span>
     <a href="https://instagram.com/pocapay_mx" target="_blank" rel="noopener">@pocapay_mx</a> ·
     <a href="https://www.facebook.com/groups/pocapayantiguo" target="_blank" rel="noopener">Facebook</a> ·
     pocapay.com
@@ -1073,7 +978,7 @@
         wrap.classList.toggle('ok', valid && input.value.trim() !== '');
 
         if (!valid && errorEl) {
-          errorEl.textContent = '⚠️ ' + result;
+          errorEl.textContent = result;
         }
         return valid;
       }
@@ -1098,7 +1003,7 @@
         const pct = Math.round((done / requiredFields.length) * 100);
         progressFill.style.width = pct + '%';
         progressBar.setAttribute('aria-valuenow', pct);
-        progressLabel.textContent = `${done} / ${requiredFields.length} completos`;
+        progressLabel.textContent = `${done} de ${requiredFields.length} campos`;
       }
 
       function autoGrow() {
@@ -1162,8 +1067,8 @@
         if (badType) problems.push(`${badType} no es imagen`);
         if (badSize) problems.push(`${badSize} supera ${MAX_SIZE / 1024 / 1024} MB`);
         if (overLimit) problems.push(`máximo ${MAX_FILES} imágenes`);
-        if (problems.length) showToast('⚠️ ' + problems.join(' · '));
-        else if (added) showToast(`✓ ${added} ${added === 1 ? 'imagen agregada' : 'imágenes agregadas'}`);
+        if (problems.length) showToast(problems.join(' · '));
+        else if (added) showToast(`${added} ${added === 1 ? 'imagen agregada' : 'imágenes agregadas'}`);
 
         renderThumbs();
       }
