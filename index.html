@@ -327,6 +327,12 @@
       box-shadow: 0 8px 26px rgba(255, 62, 130, 0.16);
     }
 
+    .upload-zone.busy {
+      opacity: 0.65;
+      pointer-events: none;
+      cursor: progress;
+    }
+
     .upload-icon {
       font-size: 26px;
       line-height: 1;
@@ -824,7 +830,7 @@
             <div class="upload-icon" aria-hidden="true">🖼️</div>
             <div class="upload-title">Arrastra tus imágenes aquí o <span>haz clic para subir</span></div>
             <div class="upload-hint">Fotos de tus productos o comprobantes</div>
-            <div class="upload-meta">JPG, PNG, WEBP o GIF · hasta 5 imágenes · máx. 4 MB en total</div>
+            <div class="upload-meta">JPG, PNG, WEBP o GIF · hasta 5 imágenes · se optimizan automáticamente</div>
           </div>
           <input type="file" id="imageInput" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden>
           <div class="thumbs" id="thumbs"></div>
@@ -1012,8 +1018,12 @@
       const MAX_SIZE = 4 * 1024 * 1024;
       const MAX_TOTAL_SIZE = 4 * 1024 * 1024;
       const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      const COMPRESS_THRESHOLD = 350 * 1024;
+      const MAX_DIMENSION = 1600;
+      const COMPRESS_QUALITY = 0.82;
       let selectedFiles = [];
       let fileSeq = 0;
+      let uploadChain = Promise.resolve();
 
       const requiredFields = [
         'fullName', 'products', 'recipient', 'street', 'neighborhood',
@@ -1121,21 +1131,99 @@
         renderThumbs();
       }
 
-      function addFiles(fileList) {
-        const incoming = Array.from(fileList || []);
+      function canvasToBlob(canvas, type, quality) {
+        return new Promise(resolve => canvas.toBlob(resolve, type, quality));
+      }
+
+      async function decodeImage(file) {
+        if (typeof createImageBitmap === 'function') {
+          try { return await createImageBitmap(file); } catch (_) { /* usa <img> */ }
+        }
+        const url = URL.createObjectURL(file);
+        try {
+          return await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = () => reject(new Error('decode'));
+            img.src = url;
+          });
+        } finally {
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      }
+
+      async function compressImage(file) {
+        if (file.type === 'image/gif') return file;
+        if (file.size <= COMPRESS_THRESHOLD) return file;
+
+        const source = await decodeImage(file);
+        const width = source.width || source.naturalWidth;
+        const height = source.height || source.naturalHeight;
+        if (!width || !height) return file;
+
+        const scale = Math.min(1, MAX_DIMENSION / Math.max(width, height));
+        if (scale === 1 && file.size <= COMPRESS_THRESHOLD) return file;
+
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(width * scale));
+        canvas.height = Math.max(1, Math.round(height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return file;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+        if (source.close) source.close();
+
+        let blob = await canvasToBlob(canvas, 'image/webp', COMPRESS_QUALITY);
+        let ext = '.webp';
+        if (!blob || blob.type !== 'image/webp') {
+          blob = await canvasToBlob(canvas, 'image/jpeg', COMPRESS_QUALITY);
+          ext = '.jpg';
+        }
+        if (!blob || blob.size >= file.size) return file;
+
+        const base = file.name.replace(/\.[^.]+$/, '') || 'imagen';
+        return new File([blob], base + ext, { type: blob.type, lastModified: Date.now() });
+      }
+
+      function queueFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+        uploadChain = uploadChain.then(() => addFiles(files));
+      }
+
+      async function addFiles(incoming) {
         if (!incoming.length) return;
 
-        let added = 0, badType = 0, badSize = 0, overLimit = 0, badTotal = 0;
-        let totalSize = selectedFiles.reduce((sum, f) => sum + f.file.size, 0);
+        let badType = 0, overLimit = 0;
+        const candidates = [];
         for (const file of incoming) {
-          if (selectedFiles.length >= MAX_FILES) { overLimit++; continue; }
           if (!ALLOWED_TYPES.includes(file.type)) { badType++; continue; }
-          if (file.size > MAX_SIZE) { badSize++; continue; }
-          if (totalSize + file.size > MAX_TOTAL_SIZE) { badTotal++; continue; }
+          if (selectedFiles.length + candidates.length >= MAX_FILES) { overLimit++; continue; }
+          candidates.push(file);
+        }
+
+        uploadZone.classList.add('busy');
+        let processed;
+        try {
+          processed = await Promise.all(candidates.map(async file => {
+            try { return await compressImage(file); } catch (_) { return file; }
+          }));
+        } finally {
+          uploadZone.classList.remove('busy');
+        }
+
+        let added = 0, badSize = 0, badTotal = 0, optimized = 0;
+        let totalSize = selectedFiles.reduce((sum, f) => sum + f.file.size, 0);
+        processed.forEach((file, i) => {
+          if (file.size > MAX_SIZE) { badSize++; return; }
+          if (totalSize + file.size > MAX_TOTAL_SIZE) { badTotal++; return; }
+          if (file !== candidates[i]) optimized++;
           selectedFiles.push({ id: ++fileSeq, file, url: URL.createObjectURL(file) });
           totalSize += file.size;
           added++;
-        }
+        });
 
         const problems = [];
         if (badType) problems.push(`${badType} no es JPG, PNG, WEBP o GIF`);
@@ -1143,7 +1231,7 @@
         if (badTotal) problems.push(`supera ${MAX_TOTAL_SIZE / 1024 / 1024} MB en total`);
         if (overLimit) problems.push(`máximo ${MAX_FILES} imágenes`);
         if (problems.length) showToast('⚠️ ' + problems.join(' · '));
-        else if (added) showToast(`✓ ${added} ${added === 1 ? 'imagen agregada' : 'imágenes agregadas'}`);
+        else if (added) showToast(`✓ ${added} ${added === 1 ? 'imagen agregada' : 'imágenes agregadas'}${optimized ? ' (optimizadas)' : ''}`);
 
         renderThumbs();
       }
@@ -1157,7 +1245,7 @@
       });
 
       imageInput.addEventListener('change', () => {
-        addFiles(imageInput.files);
+        queueFiles(imageInput.files);
         imageInput.value = '';
       });
 
@@ -1178,7 +1266,7 @@
         e.preventDefault();
         e.stopPropagation();
         uploadZone.classList.remove('dragover');
-        addFiles(e.dataTransfer.files);
+        queueFiles(e.dataTransfer.files);
       });
 
       // Evita que soltar un archivo fuera de la zona abra la imagen en el navegador
