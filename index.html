@@ -312,6 +312,115 @@
     select.control option[value=""] { color: #C7A4B4; }
     select.control option { color: var(--text); font-weight: 700; }
 
+    /* ── IMAGE UPLOAD ── */
+    .upload-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+      background: var(--pink-bg);
+      border: 1.5px dashed var(--border);
+      border-radius: 16px;
+      padding: 20px 14px;
+      cursor: pointer;
+      transition: border-color 0.18s, background 0.18s, box-shadow 0.18s, transform 0.15s;
+      outline: none;
+      user-select: none;
+    }
+
+    .upload-zone:hover,
+    .upload-zone:focus-visible {
+      border-color: var(--pink);
+      background: #fff;
+      box-shadow: 0 4px 18px rgba(255, 62, 130, 0.10);
+    }
+
+    .upload-zone.dragover {
+      border-color: var(--pink);
+      background: var(--pink-soft);
+      border-style: solid;
+      transform: scale(1.01);
+      box-shadow: 0 8px 26px rgba(255, 62, 130, 0.16);
+    }
+
+    .upload-icon {
+      font-size: 26px;
+      line-height: 1;
+      margin-bottom: 6px;
+      transition: transform 0.2s;
+    }
+    .upload-zone:hover .upload-icon,
+    .upload-zone.dragover .upload-icon { transform: translateY(-3px); }
+
+    .upload-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .upload-title span { color: var(--pink); }
+
+    .upload-hint {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-soft);
+    }
+
+    .upload-meta {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-top: 5px;
+    }
+
+    .thumbs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .thumbs:empty { display: none; }
+
+    .thumb {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      animation: rise 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .thumb-remove {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: rgba(26, 26, 26, 0.72);
+      color: #fff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 900;
+      line-height: 1;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.15s, transform 0.15s;
+    }
+    .thumb-remove:hover { background: var(--error); transform: scale(1.1); }
+
     .grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -748,6 +857,18 @@
           <textarea class="control" id="products" name="products" rows="4" placeholder="Ej.&#10;1 × Álbum NEW JEANS – Get Up (versión Bunny)&#10;2 × Photocard oficial" required></textarea>
           <div class="field-error">⚠️ Escribe la lista de productos que recibirás</div>
         </div>
+
+        <div class="field" style="margin-top: 14px;">
+          <label for="uploadZone">Imágenes de referencia <span class="optional">Opcional</span></label>
+          <div class="upload-zone" id="uploadZone" role="button" tabindex="0" aria-label="Subir imágenes: haz clic o arrastra archivos aquí">
+            <div class="upload-icon" aria-hidden="true">🖼️</div>
+            <div class="upload-title">Arrastra tus imágenes aquí o <span>haz clic para subir</span></div>
+            <div class="upload-hint">Fotos de tus productos o comprobantes</div>
+            <div class="upload-meta">JPG, PNG o WEBP · hasta 5 imágenes · máx. 5 MB c/u</div>
+          </div>
+          <input type="file" id="imageInput" accept="image/*" multiple hidden>
+          <div class="thumbs" id="thumbs"></div>
+        </div>
       </div>
 
       <div class="section-divider"><span>dirección de entrega</span></div>
@@ -866,6 +987,7 @@
       </div>
       <div class="success-actions">
         <button type="button" class="btn-ghost" id="copyBtn">📋 Copiar solicitud</button>
+        <button type="button" class="btn-ghost" id="shareBtn" hidden>📤 Compartir imágenes</button>
         <button type="button" class="btn-solid" id="resetBtn">↺ Enviar otra</button>
       </div>
     </div>
@@ -906,7 +1028,16 @@
       const productsCount = document.getElementById('productsCount');
       const zip = document.getElementById('zip');
       const toast = document.getElementById('toast');
+      const uploadZone = document.getElementById('uploadZone');
+      const imageInput = document.getElementById('imageInput');
+      const thumbs = document.getElementById('thumbs');
+      const shareBtn = document.getElementById('shareBtn');
+      const successText = document.getElementById('successText');
       const TO_EMAIL = 'envios@pocapay.com';
+      const MAX_FILES = 5;
+      const MAX_SIZE = 5 * 1024 * 1024;
+      let selectedFiles = [];
+      let fileSeq = 0;
 
       const requiredFields = [
         'fullName', 'products', 'recipient', 'street', 'neighborhood',
@@ -977,6 +1108,103 @@
         productsCount.textContent = lines === 1 ? '1 línea' : lines + ' líneas';
       }
 
+      /* ── IMAGE UPLOAD ── */
+      function renderThumbs() {
+        thumbs.innerHTML = '';
+        for (const item of selectedFiles) {
+          const wrap = document.createElement('div');
+          wrap.className = 'thumb';
+
+          const img = document.createElement('img');
+          img.src = item.url;
+          img.alt = item.file.name;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'thumb-remove';
+          btn.setAttribute('aria-label', 'Quitar ' + item.file.name);
+          btn.textContent = '✕';
+          btn.addEventListener('click', () => removeFile(item.id));
+
+          wrap.append(img, btn);
+          thumbs.appendChild(wrap);
+        }
+      }
+
+      function removeFile(id) {
+        const idx = selectedFiles.findIndex(f => f.id === id);
+        if (idx === -1) return;
+        URL.revokeObjectURL(selectedFiles[idx].url);
+        selectedFiles.splice(idx, 1);
+        renderThumbs();
+      }
+
+      function clearFiles() {
+        selectedFiles.forEach(f => URL.revokeObjectURL(f.url));
+        selectedFiles = [];
+        renderThumbs();
+      }
+
+      function addFiles(fileList) {
+        const incoming = Array.from(fileList || []);
+        if (!incoming.length) return;
+
+        let added = 0, badType = 0, badSize = 0, overLimit = 0;
+        for (const file of incoming) {
+          if (selectedFiles.length >= MAX_FILES) { overLimit++; continue; }
+          if (!file.type.startsWith('image/')) { badType++; continue; }
+          if (file.size > MAX_SIZE) { badSize++; continue; }
+          selectedFiles.push({ id: ++fileSeq, file, url: URL.createObjectURL(file) });
+          added++;
+        }
+
+        const problems = [];
+        if (badType) problems.push(`${badType} no es imagen`);
+        if (badSize) problems.push(`${badSize} supera ${MAX_SIZE / 1024 / 1024} MB`);
+        if (overLimit) problems.push(`máximo ${MAX_FILES} imágenes`);
+        if (problems.length) showToast('⚠️ ' + problems.join(' · '));
+        else if (added) showToast(`✓ ${added} ${added === 1 ? 'imagen agregada' : 'imágenes agregadas'}`);
+
+        renderThumbs();
+      }
+
+      uploadZone.addEventListener('click', () => imageInput.click());
+      uploadZone.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          imageInput.click();
+        }
+      });
+
+      imageInput.addEventListener('change', () => {
+        addFiles(imageInput.files);
+        imageInput.value = '';
+      });
+
+      ['dragenter', 'dragover'].forEach(ev => {
+        uploadZone.addEventListener(ev, e => {
+          e.preventDefault();
+          e.stopPropagation();
+          uploadZone.classList.add('dragover');
+        });
+      });
+
+      uploadZone.addEventListener('dragleave', e => {
+        e.preventDefault();
+        if (!uploadZone.contains(e.relatedTarget)) uploadZone.classList.remove('dragover');
+      });
+
+      uploadZone.addEventListener('drop', e => {
+        e.preventDefault();
+        e.stopPropagation();
+        uploadZone.classList.remove('dragover');
+        addFiles(e.dataTransfer.files);
+      });
+
+      // Evita que soltar un archivo fuera de la zona abra la imagen en el navegador
+      window.addEventListener('dragover', e => e.preventDefault());
+      window.addEventListener('drop', e => e.preventDefault());
+
       // Live validation
       for (const name of [...requiredFields, 'reference']) {
         const input = getInput(name);
@@ -1007,6 +1235,9 @@
 
       function buildSummary() {
         const v = name => getInput(name).value.trim();
+        const images = selectedFiles.length
+          ? ['', 'IMÁGENES (ADJUNTAR AL CORREO)', ...selectedFiles.map((f, i) => `${i + 1}. ${f.file.name}`)]
+          : [];
         return [
           'Nueva solicitud de envío – POCAPAY GO',
           '',
@@ -1015,6 +1246,7 @@
           '',
           'LISTA DE PRODUCTOS',
           v('products'),
+          ...images,
           '',
           'DIRECCIÓN DE ENTREGA',
           'Destinatario: ' + v('recipient'),
@@ -1066,6 +1298,17 @@
           form.style.display = 'none';
           document.getElementById('progressWrap').style.display = 'none';
           successTitle.textContent = `¡Todo listo, ${name}!`;
+
+          if (selectedFiles.length) {
+            const n = selectedFiles.length;
+            successText.textContent = `Se abrió tu correo con la solicitud lista para enviar. No olvides adjuntar ${n === 1 ? 'la imagen seleccionada' : 'las ' + n + ' imágenes seleccionadas'}.`;
+            const canShareFiles = !!(navigator.canShare && navigator.canShare({ files: selectedFiles.map(f => f.file) }));
+            shareBtn.hidden = !canShareFiles;
+          } else {
+            successText.textContent = 'Se abrió tu correo con la solicitud lista para enviar. Si no se abrió, puedes copiar tus datos y enviarlos.';
+            shareBtn.hidden = true;
+          }
+
           successCard.classList.add('show');
           successCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
@@ -1108,12 +1351,28 @@
         }
       });
 
+      shareBtn.addEventListener('click', async () => {
+        const files = selectedFiles.map(f => f.file);
+        if (!files.length) return;
+        try {
+          await navigator.share({
+            files,
+            title: 'Solicitud de envío – POCAPAY GO',
+            text: buildSummary()
+          });
+        } catch (err) {
+          if (err && err.name !== 'AbortError') showToast('No se pudo compartir');
+        }
+      });
+
       document.getElementById('resetBtn').addEventListener('click', () => {
         form.reset();
         form.querySelectorAll('.field').forEach(f => {
           f.classList.remove('error', 'ok');
           delete f.dataset.touched;
         });
+        clearFiles();
+        shareBtn.hidden = true;
         successCard.classList.remove('show');
         form.style.display = '';
         document.getElementById('progressWrap').style.display = '';
@@ -1125,6 +1384,7 @@
 
       autoGrow();
       updateProgress();
+      renderThumbs();
     })();
   </script>
 
